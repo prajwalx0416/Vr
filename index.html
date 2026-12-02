@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VR Cinema</title>
+<style>
+:root{--bg:#e9ecf4;--sf:#f7f8fc;--ink:#11142a;--mut:#5b6080;--acc:#3a3fff;--ln:#cfd3e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0f1f;--sf:#171a30;--ink:#eef0ff;--mut:#9a9fc4;--acc:#7d86ff;--ln:#2a2e50}}
+:root[data-theme="dark"]{--bg:#0d0f1f;--sf:#171a30;--ink:#eef0ff;--mut:#9a9fc4;--acc:#7d86ff;--ln:#2a2e50}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:24px 18px 48px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.lens{display:flex}.lens i{width:34px;height:34px;border-radius:50%;border:5px solid var(--acc);background:var(--sf)}.lens i+i{margin-left:-10px}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0 0 20px}
+section{padding:16px 0;border-top:1px solid var(--ln)}
+h2{font-size:17px;margin:0 0 10px}
+textarea{width:100%;min-height:80px;border:1px solid var(--ln);border-radius:6px;padding:10px;background:var(--sf);color:var(--ink);font:inherit;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,.btn{font:inherit;border:1px solid var(--ln);border-radius:6px;padding:10px 14px;background:var(--sf);color:var(--ink);cursor:pointer}
+a.btn,label.btn{display:inline-block;text-decoration:none}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+#go{display:flex;width:100%;padding:0;border-radius:40px;overflow:hidden;font-size:22px;font-weight:800;border:0;background:var(--acc);color:#fff}
+#go span{flex:1;padding:20px 0}#go span+span{border-left:2px solid rgba(255,255,255,.45)}
+ol{margin:0;padding:0;list-style:none}
+li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--ln)}
+li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li button{padding:5px 10px}
+.mut{color:var(--mut);font-size:14px;margin:8px 0 0}
+#msg{color:#c2410c;font-size:14px;min-height:20px;margin:8px 0 0}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px}
+#vr{position:fixed;top:0;bottom:0;left:0;right:0;background:#000;display:none;z-index:9;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#vr.on{display:flex}
+.eye{position:relative;flex:1;height:100%;overflow:hidden}
+.eye+.eye{border-left:2px solid #000}
+.cam{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.cam i,.g{position:absolute;display:block;transform-style:preserve-3d}
+.cam i{pointer-events:none}
+.g{left:0;top:0;width:0;height:0}
+.cg{transform:rotateX(26deg) translateZ(-820px)}
+.hg{transform:translateZ(-1000px)}
+[data-m=home] .cg,[data-m=theater] .hg{display:none}
+[data-m=home] .sg{opacity:.08}
+[data-m=theater] .sg{opacity:1}
+[data-m=theater] .scr{box-shadow:0 35px 100px #000c,0 0 0 7px #34313a,0 0 90px #e4a66b22}
+.scr{position:absolute;left:-480px;top:-270px;width:960px;height:540px;background:#000;transform:scale(var(--s));display:flex;align-items:center;justify-content:center;color:#6f78ff;font:800 54px system-ui;box-shadow:0 0 0 6px #1b1d3a}
+.scr:empty::before{content:"VR Cinema"}
+.scr iframe,.scr canvas{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none}
+.gl{left:-760px;top:-430px;width:1520px;height:860px;transform:translateZ(-30px) scale(var(--s));background:radial-gradient(closest-side,rgba(120,140,255,.4),transparent)}
+.cons{position:absolute;left:-480px;top:-150px;width:960px}
+.home{position:absolute;left:-470px;top:-150px;width:940px;text-align:center}
+.t,.k,.tile{position:relative;display:inline-block;overflow:hidden;color:#fff;background:#1d2040;text-align:center;font:700 32px system-ui;vertical-align:top}
+.t{width:108px;padding:14px 0;margin:4px;border-radius:14px}
+.k{width:76px;height:58px;line-height:58px;margin:2px;border-radius:10px}.k.w{width:116px}
+.tile{width:210px;height:220px;margin:8px;border-radius:30px;padding-top:26px}
+.tile u{display:block;font-size:92px;line-height:110px;text-decoration:none}
+.t::after,.k::after,.tile::after{content:"";position:absolute;left:0;bottom:0;height:8px;width:calc(var(--p,0)*100%);background:#8b92ff}
+.adr{font:600 30px system-ui;color:#cfd3ff;background:#0b0d22;border-radius:10px;padding:12px 16px;margin:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbd{display:none;text-align:center}.kbo .kbd{display:block}
+.ring{position:absolute;left:50%;top:50%;width:6vh;height:6vh;margin:-3vh 0 0 -3vh;border-radius:50%;background:conic-gradient(#8b92ff calc(var(--r,0)*360deg),rgba(255,255,255,.3) 0);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%);mask:radial-gradient(circle,transparent 58%,#000 60%);pointer-events:none}
+.pip{position:absolute;left:50%;top:50%;width:1vh;height:1vh;margin:-.5vh 0 0 -.5vh;border-radius:50%;background:#fff;pointer-events:none}
+</style>
+</head>
+<body>
+<main id="land">
+<header><div class="lens"><i></i><i></i></div><h1>VR Cinema</h1></header>
+<p class="sub">Your own virtual theater for the VR glasses.</p>
+<section>
+<button id="go"><span>Switch</span><span>to VR</span></button>
+<p class="mut">Tap it, then put your phone in the glasses. Look at a button and hold for 2 seconds to press it. The glasses’ button pauses and plays.</p>
+</section>
+<section>
+<h2>Videos for the Browser</h2>
+<textarea id="in" placeholder="Paste YouTube, Vimeo, Dailymotion, Twitch or .mp4 links, one per line"></textarea>
+<div class="row"><button class="pri" id="add">Add to queue</button><label class="btn" for="file">Add from phone</label><input id="file" type="file" accept="video/*" multiple hidden><a class="btn" href="https://m.youtube.com" target="_blank" rel="noopener">Find on YouTube</a></div>
+<p id="msg"></p>
+<ol id="q"></ol>
+<p class="mut" id="empty">Nothing queued yet. On YouTube, tap Share, then Copy link.</p>
+<label class="chk"><input type="checkbox" id="sbs"> Phone videos are 3D side-by-side</label>
+</section>
+</main>
+<div id="vr"></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],D2R=Math.PI/180;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let Q=[],cur=0,inVR=false,sbs=false,fr=[],vid=null,T=[],S=[],lastSeek=0,wl=null;
+let mode="home",moving=false,kbOpen=false,typed="",status="",DW=2000,needC=true,H0=0,sh=0,sp=6,SC=2.4,hov=null,dwell={a:null,t:0},ori={a:0,b:0,g:0},cams=[];
+const DWS=[1500,2000,3000];
+try{Q=JSON.parse(localStorage.getItem("vrq")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("vrq",JSON.stringify(Q.filter(x=>!x.f)))}catch(e){}};
+/* links */
+function parse(u){let m;
+ if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/))return{t:"yt",id:m[1],n:"YouTube "+m[1]};
+ if(m=u.match(/youtube\.com\/.*[?&]list=([\w-]+)/))return{t:"ytl",id:m[1],n:"YouTube playlist"};
+ if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{t:"vi",id:m[1],n:"Vimeo "+m[1]};
+ if(m=u.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-z0-9]+)/i))return{t:"dm",id:m[1],n:"Dailymotion "+m[1]};
+ if(m=u.match(/twitch\.tv\/(\w+)\/?$/))return{t:"tw",id:m[1],n:"Twitch "+m[1]};
+ if(/^https?:\/\/\S+\.(mp4|webm|m4v|mov)(\?\S*)?$/i.test(u))return{t:"v",id:u,n:u.split("/").pop().split("?")[0]};
+ return null}
+function draw(){$("#q").innerHTML=Q.map((x,i)=>`<li><span>${esc(x.n)}</span><button data-i="${i}">Remove</button></li>`).join("");$("#empty").style.display=Q.length?"none":"block"}
+$("#add").onclick=()=>{const bad=[];$("#in").value.split(/\s+/).filter(Boolean).forEach(u=>{const it=parse(u);it?Q.push(it):bad.push(u)});$("#in").value=bad.join("\n");save();draw();$("#msg").textContent=bad.length?"Couldn’t read "+bad.length+" link(s). They’re left in the box.":""};
+$("#file").onchange=e=>{[...e.target.files].forEach(f=>Q.push({t:"v",id:URL.createObjectURL(f),n:f.name,f:1}));e.target.value="";draw()};
+$("#q").onclick=e=>{const b=e.target.closest("button");if(b){Q.splice(+b.dataset.i,1);save();draw()}};
+$("#go").onclick=()=>enter();
+/* players */
+function url(it,i){
+ const o=/^http/.test(location.origin)?"&origin="+encodeURIComponent(location.origin):"";
+ const c="autoplay=1&playsinline=1&controls=0&rel=0&mute="+i;
+ if(it.t=="yt")return`https://www.youtube.com/embed/${it.id}?${c}&enablejsapi=1&disablekb=1&iv_load_policy=3&fs=0${o}`;
+ if(it.t=="ytl")return`https://www.youtube.com/embed?listType=playlist&list=${it.id}&${c}&enablejsapi=1&disablekb=1&fs=0${o}`;
+ if(it.t=="vi")return`https://player.vimeo.com/video/${it.id}?autoplay=1&muted=${i}&controls=0&playsinline=1`;
+ if(it.t=="dm")return`https://www.dailymotion.com/embed/video/${it.id}?autoplay=1&mute=${i}&controls=0`;
+ if(it.t=="tw")return`https://player.twitch.tv/?channel=${it.id}&parent=${location.hostname}&autoplay=true&muted=${i?"true":"false"}`;
+ return it.id}
+const cmd=(i,f,a=[])=>fr[i]&&fr[i].contentWindow.postMessage(JSON.stringify({event:"command",func:f,args:a}),"*");
+const listen=i=>fr[i]&&fr[i].contentWindow.postMessage(JSON.stringify({event:"listening",id:i+1,channel:"widget"}),"*");
+function load(){
+ const it=Q[cur];if(!it)return;T=[];S=[];fr=[];vid=null;
+ $$(".scr").forEach((s,i)=>{s.innerHTML="";
+  if(it.t=="v"){const c=document.createElement("canvas");c.width=960;c.height=540;s.append(c)}
+  else{const f=document.createElement("iframe");f.allow="autoplay; fullscreen; encrypted-media; picture-in-picture";f.referrerPolicy="strict-origin-when-cross-origin";f.onload=()=>[400,1500,3500].forEach(ms=>setTimeout(()=>listen(i),ms));f.src=url(it,i);s.append(f);fr[i]=f}});
+ if(it.t=="v"){vid=document.createElement("video");vid.playsInline=true;vid.onended=()=>step(1,true);vid.src=it.id;vid.play().catch(()=>{status="Tap the glasses’ button to start.";ui()})}
+ status="";ui()}
+function step(d,auto){if(!Q.length||(auto&&cur+1>=Q.length))return;cur=(cur+d+Q.length)%Q.length;load()}
+function pp(){const playing=vid?!vid.paused:S[0]===1;
+ if(vid)playing?vid.pause():vid.play();else{const f=playing?"pauseVideo":"playVideo";cmd(0,f);cmd(1,f)}}
+addEventListener("message",e=>{
+ if(e.origin!=="https://www.youtube.com")return;
+ const i=fr.findIndex(f=>f&&f.contentWindow===e.source);if(i<0)return;
+ let d;try{d=JSON.parse(e.data)}catch(x){return}
+ let s=null;
+ if(d.event==="infoDelivery"&&d.info){if(d.info.currentTime!=null)T[i]={t:d.info.currentTime,at:performance.now()};s=d.info.playerState}
+ else if(d.event==="onStateChange")s=d.info;
+ else if(d.event==="onError"&&i==0){status="That video can’t be embedded. Skipping.";ui();setTimeout(()=>step(1,true),1500)}
+ if(s!=null){const was=S[i];S[i]=s;if(i==0&&s===0&&was!==0&&Q[cur].t=="yt")step(1,true)}});
+setInterval(()=>{
+ if(!inVR||!fr[1]||Q[cur].t!="yt"||S[0]!==1||S[1]!==1||!T[0]||!T[1])return;
+ const n=performance.now(),a=T[0].t+(n-T[0].at)/1e3,b=T[1].t+(n-T[1].at)/1e3;
+ if(Math.abs(a-b)>.25&&n-lastSeek>4000){cmd(1,"seekTo",[a+.2,true]);lastSeek=n}},800);
+/* theater scene */
+const FL=760,CE=-1700,WX=3000,ZF=-4200,ZB=2000,ZC=-1100,L=ZB-ZF,HH=FL-CE,YC=(FL+CE)/2;
+const plane=(w,h,t,bg)=>`<i style="width:${w}px;height:${h}px;left:${-w/2}px;top:${-h/2}px;transform:${t};background:${bg}"></i>`;
+const CUR="linear-gradient(90deg,#090b12 0%,#24212a 18%,#100d14 38%,#2a2020 62%,#090b12 100%)";
+const ROOM=[
+ plane(2*WX,L,`translate3d(0,${FL}px,${ZC}px) rotateX(90deg)`,"repeating-linear-gradient(90deg,#17131a 0 260px,#211923 260px 266px),linear-gradient(#211a24,#090a12)"),
+ plane(2*WX,L,`translate3d(0,${CE}px,${ZC}px) rotateX(90deg)`,"radial-gradient(ellipse at 50% 60%,#302a36 0%,#15131e 48%,#080910 100%)"),
+ plane(L,HH,`translate3d(${-WX}px,${YC}px,${ZC}px) rotateY(90deg)`,CUR),
+ plane(L,HH,`translate3d(${WX}px,${YC}px,${ZC}px) rotateY(90deg)`,CUR),
+ plane(2*WX,HH,`translate3d(0,${YC}px,${ZF}px)`,"linear-gradient(180deg,#17141a 0%,#282027 42%,#100d13 100%)"),
+ plane(2*WX,HH,`translate3d(0,${YC}px,${ZB}px)`,"linear-gradient(180deg,#090b12,#17131b)"),
+ ...[-650,-1000,-1350].map((z,i)=>plane(3200,400,`translate3d(0,560px,${z}px)`,"repeating-linear-gradient(90deg,#281b20 0 170px,#30242a 170px 178px,transparent 178px 230px)"))].join("");
+const KROWS=["1234567890","qwertyuiop","asdfghjkl","zxcvbnm",".:/-_?="];
+const key=(c,w)=>`<b class="k${w?" w":""}" data-a="k:${c}">${c}</b>`;
+const KB=KROWS.map((r,i)=>`<div>${[...r].map(c=>key(c)).join("")}${i==4?key("⌫",1)+key(".com",1)+key("Go",1):""}</div>`).join("");
+const BTN=[["home","⌂"],["prev","⏮"],["pp","⏯"],["next","⏭"],["mv","Move"],["sm","−"],["bg","+"],["kb","⌨"]].map(([a,l])=>`<b class="t" data-a="${a}">${l}</b>`).join("");
+const TILES=[["br","🌐","Browser"],["yt","▶","YouTube"],["cin","▣","Cinema"],["rc","◎","Recenter"],["exit","×","Exit VR"]].map(([a,i,l])=>`<b class="tile" data-a="${a}"><u>${i}</u><span>${l}</span></b>`).join("");
+const SCENE=`<div class="cam">${ROOM}<div class="g sg"><i class="gl"></i><div class="scr" data-a="scr"></div></div><div class="g cg"><div class="cons"><div>${BTN}</div><div class="adr"></div><div class="kbd">${KB}</div></div></div><div class="g hg"><div class="home">${TILES}</div></div></div><i class="ring"></i><i class="pip"></i>`;
+function ui(){
+ const t=kbOpen?typed+"▏":status||(mode=="theater"&&Q[cur]?Q[cur].n:"Press ⌨ to type a link");
+ $$(".adr").forEach(a=>a.textContent=t);
+ $$(".dwl").forEach(e=>e.textContent="Hold "+DW/1000+"s");
+ $$('[data-a="mv"]').forEach(e=>e.textContent=moving?"Drop":"Move");
+ $("#vr").dataset.m=mode;$("#vr").classList.toggle("kbo",kbOpen)}
+/* head tracking: convert the phone sensor orientation into a stable camera rotation.
+   The scene uses the inverse rotation, so the theatre stays fixed in world space. */
+addEventListener("deviceorientation",e=>{
+ if(e.alpha!=null&&e.beta!=null&&e.gamma!=null)
+  ori={a:e.alpha*D2R,b:e.beta*D2R,g:e.gamma*D2R};
+});
+const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return r};
+function quatMul(a,b){
+ return [
+  a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+  a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+  a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+  a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]
+ ];
+}
+function camR(){
+ const {a,b,g}=ori;
+ // DeviceOrientation uses intrinsic YXZ order (beta, alpha, -gamma).
+ const c1=Math.cos(b/2),c2=Math.cos(a/2),c3=Math.cos(-g/2);
+ const s1=Math.sin(b/2),s2=Math.sin(a/2),s3=Math.sin(-g/2);
+ let q=[
+  s1*c2*c3+c1*s2*s3,
+  c1*s2*c3-s1*c2*s3,
+  c1*c2*s3-s1*s2*c3,
+  c1*c2*c3+s1*s2*s3
+ ];
+ // Camera looks along -Z; correct the phone's portrait reference and screen rotation.
+ const h=Math.SQRT1_2;
+ q=quatMul(q,[-h,0,0,h]);
+ const angle=-(screen.orientation?screen.orientation.angle:(window.orientation||0))*D2R;
+ q=quatMul(q,[0,0,Math.sin(angle/2),Math.cos(angle/2)]);
+ const [x,y,z,w]=q;
+ return [
+  1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w),
+  2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w),
+  2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)
+ ];
+}
+/* gaze */
+function gaze(){
+ const r=$(".eye").getBoundingClientRect(),el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),
+  b=el&&el.closest&&el.closest("[data-a]");let a=b?b.dataset.a:null;const n=performance.now();
+ if(a==="scr"&&!moving)a=null;
+ hov=a;if(a!==dwell.a)dwell={a,t:n};
+ const key=a&&a[0]==="k"&&a[1]===":",need=key?800:DW,p=a?Math.max(0,Math.min(1,(n-dwell.t)/need)):0;
+ $$(".ring").forEach(x=>x.style.setProperty("--r",p));
+ $$("[data-a]").forEach(x=>x.style.setProperty("--p",x.dataset.a===a?p:0));
+ if(a&&p>=1){dwell={a,t:n+(key?200:1500)};act(a)}}
+function go(){
+ const u=typed.trim();if(!u)return;
+ const http=/^https?:\/\//i.test(u),it=parse(u)||(http||/^[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(u)?{t:"web",id:http?u:"https://"+u,n:u}:null);
+ if(!it){status="Type a web address, like example.com";return ui()}
+ Q.push(it);save();cur=Q.length-1;typed="";kbOpen=false;mode="theater";load()}
+function act(a){
+ if(a[0]==="k"&&a[1]===":"){const c=a.slice(2);if(c==="⌫")typed=typed.slice(0,-1);else if(c==="Go")return go();else typed+=c;return ui()}
+ ({br(){mode="theater";if(!Q.length)kbOpen=true;else if(!fr.length&&!vid)load()},
+  home(){mode="home"},rc(){needC=true},dw(){DW=DWS[(DWS.indexOf(DW)+1)%3]},exit,
+  prev:()=>step(-1),next:()=>step(1),pp,
+  mv(){moving=!moving;status=moving?"Look where you want the screen, then hold still or tap":""},
+  sm(){SC=Math.max(1.2,SC-.4)},bg(){SC=Math.min(4,SC+.4)},
+  kb(){kbOpen=!kbOpen},scr(){moving=false;status=""}})[a]();
+ ui()}
+$("#vr").onclick=()=>{if(moving){moving=false;status="";ui()}else if(mode==="theater"&&Q[cur])pp();else if(hov)act(hov)};
+function frame(){
+ if(!inVR)return;
+ const R0=camR();
+ if(needC){H0=Math.atan2(R0[2],R0[8]);needC=false}
+ // Recenter yaw around the direction the user was facing on entry.
+ const c=Math.cos(-H0),s=Math.sin(-H0);
+ const Y=[c,0,s,0,1,0,-s,0,c], R=mul(Y,R0);
+ // CSS applies the inverse camera rotation to the world (transpose of R).
+ const m=`matrix3d(${R[0]},${R[1]},${R[2]},0,${R[3]},${R[4]},${R[5]},0,${R[6]},${R[7]},${R[8]},0,0,0,0,1)`;
+ const pd=cams[0].parentNode.clientWidth*.55;
+ cams.forEach((e,i)=>{e.parentNode.style.perspective=pd+"px";e.style.transform=`translateZ(${pd}px) translateX(${i?-7:7}px) ${m}`});
+ if(moving){const th=Math.atan2(R[2],R[8])/D2R;let tp=Math.asin(Math.max(-1,Math.min(1,-R[5])))/D2R;tp=Math.max(0,Math.min(50,tp));let d=th-sh;d=((d+540)%360)-180;sh+=d*.12;sp+=(tp-sp)*.12}
+ $$(".sg").forEach(g=>{g.style.transform=`rotateY(${-sh}deg) rotateX(${-sp}deg) translateZ(-1700px)`;g.style.setProperty("--s",SC)});
+ if(vid&&vid.videoWidth)$$("canvas").forEach((cv,i)=>{const x=cv.getContext("2d"),vw=vid.videoWidth,vh=vid.videoHeight;
+  sbs?x.drawImage(vid,i*vw/2,0,vw/2,vh,0,0,cv.width,cv.height):x.drawImage(vid,0,0,vw,vh,0,0,cv.width,cv.height)});
+ gaze();requestAnimationFrame(frame)}
+async function enter(){
+ sbs=$("#sbs").checked;
+ try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=="granted")status="Head tracking was refused."}catch(e){}
+ const v=$("#vr");v.innerHTML=`<div class="eye">${SCENE}</div><div class="eye">${SCENE}</div>`;v.className="on";
+ inVR=true;mode="home";moving=false;kbOpen=false;needC=true;cams=$$(".cam");fr=[];vid=null;ui();
+ try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}
+ try{await screen.orientation.lock("landscape")}catch(e){}
+ try{wl=await navigator.wakeLock.request("screen")}catch(e){}
+ needC=true;frame()}
+function exit(){inVR=false;if(vid)vid.pause();vid=null;fr=[];const v=$("#vr");v.className="";v.innerHTML="";
+ try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+ try{screen.orientation.unlock()}catch(e){}
+ try{if(wl)wl.release()}catch(e){}}
+document.onfullscreenchange=()=>{if(!document.fullscreenElement&&inVR)exit()};
+document.addEventListener("securitypolicyviolation",e=>{status="Blocked here: "+(e.blockedURI||"that")+" ("+e.violatedDirective+")";if(inVR)ui()});
+draw();
+</script>
+</body>
+</html>
